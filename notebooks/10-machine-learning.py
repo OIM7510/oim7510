@@ -30,10 +30,11 @@ def _():
 def _():
     import datetime
 
+    import altair as alt
     import polars as pl
     import requests
 
-    return datetime, pl, requests
+    return alt, datetime, pl, requests
 
 
 @app.cell(hide_code=True)
@@ -561,6 +562,61 @@ def _(mo):
     mo.md(r"""
     The limit helps the forest, and it still does not beat the logistic regression on recency and frequency alone. Your numbers for the forest may differ in the third decimal, because the forest's random choices can change between versions of scikit-learn.
 
+    The next chart puts the three models side by side, each with two bars: its accuracy on the training customers it learned from, and its validation accuracy. The gap between a model's two bars is how much it overfits.
+    """)
+    return
+
+
+@app.cell
+def _(
+    LogisticRegression,
+    RandomForestClassifier,
+    accuracy_score,
+    alt,
+    first_features,
+    mo,
+    more_features,
+    pl,
+    training_features,
+    validation_accuracy,
+):
+    _models = {
+        "logistic regression": (LogisticRegression(), first_features),
+        "random forest": (RandomForestClassifier(random_state=0), more_features),
+        "forest, min_samples_leaf=10": (
+            RandomForestClassifier(min_samples_leaf=10, random_state=0),
+            more_features,
+        ),
+    }
+    _rows = []
+    for _name, (_model, _columns) in _models.items():
+        _model.fit(training_features.select(_columns), training_features["bought_again"])
+        _training = accuracy_score(
+            training_features["bought_again"],
+            _model.predict(training_features.select(_columns)),
+        )
+        _rows.append({"model": _name, "customers": "training", "accuracy": _training})
+        _rows.append(
+            {
+                "model": _name,
+                "customers": "validation",
+                "accuracy": validation_accuracy(_model, _columns),
+            }
+        )
+    mo.ui.altair_chart(
+        pl.DataFrame(_rows).plot.bar(
+            y=alt.Y("model:N", sort=list(_models)),
+            yOffset="customers:N",
+            x="accuracy:Q",
+            color="customers:N",
+        )
+    )
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
     **The choice.** More features and a more flexible model did not help, so we keep the simplest model that does as well as any: the logistic regression on `first_features`. It is also the one you can read. The next cell fits it on the training customers and shows a **coefficient** for each feature.
     """)
     return
@@ -579,7 +635,24 @@ def _(LogisticRegression, first_features, training_features):
 def _(mo):
     mo.md(r"""
     Read the signs. The coefficient on `days_since_last` is negative: the longer since a customer's last purchase, the lower the chance they come back. The coefficient on `log_orders` is positive: the more orders, the higher the chance. Exercise B asks whether another model would change your choice.
+
+    The next chart draws the chance the model gives a customer, by days since the last order, with a line for customers with 1, 2, 5 and 10 orders. Each line falls slowly, and the lines sit far apart: at 90 days, the chance is about 0.29 with one order and about 0.89 with ten.
     """)
+    return
+
+
+@app.cell
+def _(chosen_model, first_features, mo, pl):
+    _grid = (
+        pl.DataFrame({"days_since_last": list(range(0, 181, 10))})
+        .join(pl.DataFrame({"orders": [1, 2, 5, 10]}), how="cross")
+        .with_columns(pl.col("orders").log().alias("log_orders"))
+    )
+    mo.ui.altair_chart(
+        _grid.with_columns(
+            pl.Series("chance", chosen_model.predict_proba(_grid.select(first_features))[:, 1])
+        ).plot.line(x="days_since_last", y="chance", color="orders:N")
+    )
     return
 
 
