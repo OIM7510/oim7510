@@ -15,8 +15,12 @@
 
 import marimo
 
-__generated_with = "0.26.1"
-app = marimo.App(layout_file="layouts/10-machine-learning.slides.json", width="medium", sql_output="polars")
+__generated_with = "0.24.2"
+app = marimo.App(
+    width="medium",
+    layout_file="layouts/10-machine-learning.slides.json",
+    sql_output="polars",
+)
 
 
 @app.cell
