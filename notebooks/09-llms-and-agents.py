@@ -831,7 +831,7 @@ def _(mo):
     mo.md(r"""
     # 5. A Tool and a Loop
 
-    The instructions carry the list of counties on every request. If the list changes, someone has to change the instructions, and the list costs tokens every time. Instead, we can give the model a **tool**: a function in our code, with a name and a description the model reads. The model cannot run anything. When it wants the tool, its reply asks for it, our code runs the function, and we send the result back in the next request. The model then answers, or asks for another tool.
+    The instructions carry the whole list of counties on every request, whether the buyer's sentence needs it or not, and the list costs tokens every time. Instead, we can give the model a **tool**: a function in our code, with a name and a description the model reads. The model cannot run anything. When it wants the tool, its reply asks for it, our code runs the function, and we send the result back in the next request. The model then answers, or asks for another tool.
 
     That loop is what an **agent** is: a model, the tools it may ask for, and code that runs them and sends back the results until the model is done. The agent in your editor runs the same loop, with tools that read files, edit them and run commands.
 
@@ -863,7 +863,7 @@ def _(county_names):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    The loop runs at most five turns. Each turn sends the whole conversation, which is how the model knows what happened in the turns before. When the reply's `stop_reason` is `tool_use`, the code runs the tool and adds both the request and the result to the conversation; any other `stop_reason` means the model is done. The table shows each turn.
+    The loop runs at most five turns. Each turn sends the whole conversation, which is how the model knows what happened in the turns before. When the reply's `stop_reason` is `tool_use`, the code runs the tool and adds both the request and the result to the conversation. Any other `stop_reason` ends the loop: `end_turn` means the model is done, and `max_tokens` means the reply was cut off at `max_tokens`, so its answer may be incomplete. The table shows each turn.
 
     **Tokens read** adds two numbers from `usage`. When a request starts the same way as one sent a moment earlier, the company running the model can read that start from a **cache**, which is cheaper, and counts it in `cache_read_input_tokens` instead of `input_tokens`. The model reads both, so the cell adds them.
     """)
@@ -914,7 +914,7 @@ def _(mo):
     mo.md(r"""
     ## ✏️ E · Change the Description
 
-    1. 🙋 Change `TOOL_DESCRIPTION` to `"Returns a list of words."` Before you run the loop again, predict whether the model will still call the tool.
+    1. 🙋 Change `TOOL_DESCRIPTION` to `"Returns a list of words."` The tool's name stays `list_counties`. Before you run the loop again, predict whether the model will still call the tool.
     2. In a markdown cell, describe what the model did, and what that tells you about how an agent in your editor chooses its tools.
 
     **Going further.** Add a second tool, `towns_in`, that takes a county and returns its towns, so that a sentence naming only a town can be answered from the database.
